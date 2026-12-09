@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth"
 import { NextResponse } from "next/server"
 import { errorResponse } from "@/lib/apiError"
+import { toPublicContact, toPublicContacts, toPublicError } from "@/lib/publicFields"
 
 const API_URL = process.env.SANCTUARY_API_URL ?? "http://localhost:8080"
 
@@ -20,7 +21,7 @@ export async function GET() {
     })
 
     const data = await res.json()
-    return NextResponse.json(data, { status: res.status })
+    return NextResponse.json(res.ok ? toPublicContacts(data) : toPublicError(data), { status: res.status })
   } catch (err) {
     return errorResponse(
       session,
@@ -53,7 +54,7 @@ export async function POST(req: Request) {
     })
 
     const data = await res.json()
-    return NextResponse.json(data, { status: res.status })
+    return NextResponse.json(res.ok ? toPublicContact(data) : toPublicError(data), { status: res.status })
   } catch (err) {
     return errorResponse(
       session,
