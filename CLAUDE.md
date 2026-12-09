@@ -114,6 +114,15 @@ yp-[featureName]
   every retry, so a lost reply can't text contacts twice. The proxies forward
   it only when it's a UUID (lib/panicResult.ts idempotencyHeaders). Both
   buttons are disabled while sending, so a double tap sends once
+- No-leak responses (yp-noLeakResponseTests, pairs with the backend PR of
+  the same name): the sightings and contacts proxies pass only allowlisted
+  fields (lib/publicFields.ts): sightings {id, location, description, lat,
+  lng, status, createdAt}, contacts {id, name, phone, relationship}, and on
+  a backend error only { message } when it's text. A new field must be
+  added there too. __tests__/api/noLeak.test.ts runs every app/api route
+  against a fake backend full of personal data and fails when a new
+  route.ts isn't listed in it. Backend errors are now 404/409/403 (confirm,
+  delete) and 500 for anything unexpected
 - Full roadmap lives in the "Sanctuary — Status & Backlog" Claude Doc
 - In progress: yp-authCredentials (bridge NextAuth credentials login to
   backend JWT), then yp-authOAuth (Google sync), then yp-protectedRoutes

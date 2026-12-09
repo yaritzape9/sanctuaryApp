@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { errorResponse } from "@/lib/apiError"
+import { backendMessage, toPublicSighting } from "@/lib/publicFields"
 
 const API_URL = process.env.SANCTUARY_API_URL
 
@@ -27,12 +28,12 @@ export async function POST(
       return errorResponse(
         session,
         `POST /api/sightings/${id}/confirm`,
-        data?.message ?? "Failed to confirm sighting",
+        backendMessage(data) ?? "Failed to confirm sighting",
         res.status,
-        data?.message ?? `Backend returned ${res.status}`
+        backendMessage(data) ?? `Backend returned ${res.status}`
       )
     }
-    return NextResponse.json(data)
+    return NextResponse.json(toPublicSighting(data))
   } catch (err) {
     return errorResponse(
       session,

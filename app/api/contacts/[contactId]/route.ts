@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth"
 import { NextResponse } from "next/server"
 import { errorResponse } from "@/lib/apiError"
+import { toPublicContact, toPublicError } from "@/lib/publicFields"
 
 const API_URL = process.env.SANCTUARY_API_URL ?? "http://localhost:8080"
 
@@ -65,7 +66,7 @@ export async function PUT(
       // backend returned a non-JSON or empty body (e.g. an error response)
     }
 
-    return NextResponse.json(data, { status: res.status })
+    return NextResponse.json(res.ok ? toPublicContact(data) : toPublicError(data), { status: res.status })
   } catch (err) {
     return errorResponse(
       session,

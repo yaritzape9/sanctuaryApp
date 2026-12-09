@@ -24,7 +24,7 @@ describe("POST /api/sightings/[id]/confirm", () => {
     const res = await POST(new Request("http://localhost") as unknown as NextRequest, { params });    expect(res.status).toBe(401);
   });
 
-  it("confirms the sighting and returns the updated record", async () => {
+  it("confirms the sighting and returns only its public fields", async () => {
     mockAuth.mockResolvedValue(mockSession());
     mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ id: "sighting-1", confirmations: 2 }) });
 
@@ -37,7 +37,8 @@ describe("POST /api/sightings/[id]/confirm", () => {
         headers: { Authorization: "Bearer backend-jwt-token" },
       })
     );
-    expect(body).toEqual({ id: "sighting-1", confirmations: 2 });
+    // confirmations is backend-only (it would reveal the threshold), so it is dropped
+    expect(body).toEqual({ id: "sighting-1" });
   });
 
   it("uses the backend's message when present on a non-2xx response", async () => {
