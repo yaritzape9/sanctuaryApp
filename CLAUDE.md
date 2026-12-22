@@ -37,6 +37,13 @@ Toast, ToastProvider, PageTransition, PanicShortcut, ReportModal
   (eslint.ignoreDuringBuilds). To try something quickly: `npm run dev` and
   `npm run build` never lint; silence one line with
   `// eslint-disable-next-line <rule> -- reason`; CI still blocks the merge
+- API route tests: a new app/api route.ts goes in ROUTES in
+  __tests__/utils/apiRoutes.ts (proxyContract.test.ts fails until it is).
+  That table drives the shared auth, Bearer and unreachable-backend rules
+  (proxyContract.test.ts) and noLeak.test.ts, so a route's own test file
+  covers only what is particular to it. Use setupProxyTests() and the fake
+  backend helpers in __tests__/utils/routeTest.ts (backendReplies,
+  backendDown, sentBody, sentHeaders) instead of hand-built fetch mocks
 - .env.local (gitignored): SANCTUARY_API_URL, plus dev stub
   SANCTUARY_DEV_JWT / SANCTUARY_DEV_USER_ID (being phased out via yp-auth* PRs)
 
@@ -120,9 +127,15 @@ yp-[featureName]
   lng, status, createdAt}, contacts {id, name, phone, relationship}, and on
   a backend error only { message } when it's text. A new field must be
   added there too. __tests__/api/noLeak.test.ts runs every app/api route
-  against a fake backend full of personal data and fails when a new
-  route.ts isn't listed in it. Backend errors are now 404/409/403 (confirm,
+  against a fake backend full of personal data (every route comes from
+  ROUTES in __tests__/utils/apiRoutes.ts). Backend errors are now 404/409/403 (confirm,
   delete) and 500 for anything unexpected
+- Test cleanup (yp-testCleanup): shared route table and helpers in
+  __tests__/utils, one contract test for the rules every proxy shares, one
+  test for both panic proxies, and the duplicate api/contacts.test.ts
+  removed. The contract test found that GET/POST /api/contacts called the
+  backend with "Bearer undefined" when the session had no backend token;
+  they now return 401 like every other route
 - Full roadmap lives in the "Sanctuary — Status & Backlog" Claude Doc
 - In progress: yp-authCredentials (bridge NextAuth credentials login to
   backend JWT), then yp-authOAuth (Google sync), then yp-protectedRoutes

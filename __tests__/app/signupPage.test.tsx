@@ -3,6 +3,7 @@ import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/re
 import { signIn, useSession } from "next-auth/react";
 import { ToastProvider } from "@/context/ToastContext";
 import { DevErrorProvider } from "@/context/DevErrorContext";
+import { jsonResponse, textResponse } from "../utils/http";
 import { sessionFor } from "../utils/mockAuth";
 
 const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }));
@@ -30,7 +31,7 @@ function submit({ password = PASSWORD, confirm = PASSWORD } = {}) {
 }
 
 const respond = (status: number, body: unknown) =>
-  mockFetch.mockResolvedValueOnce(new Response(JSON.stringify(body), { status }));
+  mockFetch.mockResolvedValueOnce(jsonResponse(body, status));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -111,7 +112,7 @@ describe("SignupPage", () => {
   });
 
   it("shows a generic message when the error body isn't JSON", async () => {
-    mockFetch.mockResolvedValueOnce(new Response("<html>oops</html>", { status: 500 }));
+    mockFetch.mockResolvedValueOnce(textResponse("<html>oops</html>", 500));
 
     submit();
 
