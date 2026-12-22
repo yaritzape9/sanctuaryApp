@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useSession } from "next-auth/react";
 import { DevErrorProvider, useDevError } from "@/context/DevErrorContext";
 import { useDevFetch } from "@/app/hooks/useDevFetch";
+import { jsonResponse, textResponse } from "../utils/http";
 import { sessionFor } from "../utils/mockAuth";
 
 vi.mock("next-auth/react", () => ({ useSession: vi.fn() }));
@@ -23,11 +24,7 @@ function renderDevFetch() {
   return renderHook(() => ({ devFetch: useDevFetch(), ...useDevError() }), { wrapper });
 }
 
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
+const json = (status: number, body: unknown) => jsonResponse(body, status);
 
 const withDetail = (status: number, message: string) =>
   json(status, { error: "Something went wrong", detail: { endpoint: "x", message, status } });
@@ -70,7 +67,7 @@ describe("useDevFetch", () => {
     });
 
     it("falls back to the status when the body isn't JSON", async () => {
-      mockFetch.mockResolvedValueOnce(new Response("<html>oops</html>", { status: 500 }));
+      mockFetch.mockResolvedValueOnce(textResponse("<html>oops</html>", 500));
       const { result } = renderDevFetch();
 
       await act(() => result.current.devFetch("/api/sightings"));

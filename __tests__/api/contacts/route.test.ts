@@ -1,109 +1,41 @@
-import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
-import type { Session } from "next-auth";
-import { mockSession } from "../../utils/mockAuth";
+import { describe, it, expect, vi } from "vitest"
+import { backendCall, backendReplies, routeRequest, sentBody } from "../../utils/routeTest"
 
-vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
-import { auth } from "@/lib/auth";
-import { GET, POST } from "@/app/api/contacts/route";
+vi.mock("@/lib/auth", () => ({ auth: vi.fn() }))
+import { setupProxyTests } from "../../utils/apiRoutes"
+import { GET, POST } from "@/app/api/contacts/route"
 
-const mockAuth = auth as unknown as Mock<() => Promise<Session | null>>;
-const mockFetch = vi.fn();
-global.fetch = mockFetch as unknown as typeof fetch;
+// Auth, Bearer forwarding and unreachable-backend errors: proxyContract.test.ts
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.spyOn(console, "error").mockImplementation(() => {});
-});
+setupProxyTests()
 
 describe("GET /api/contacts", () => {
-  it("returns 401 when unauthenticated", async () => {
-    mockAuth.mockResolvedValue(null);
-    const res = await GET();
-    expect(res.status).toBe(401);
-  });
+  it("asks for the user's contacts with no userId in the URL and returns them", async () => {
+    backendReplies(200, [{ id: "c1", name: "Ana", phone: "+12125550100", relationship: "PARENT" }])
 
-  it("proxies to the backend with only the token, never a userId in the URL", async () => {
-    mockAuth.mockResolvedValue(mockSession());
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      json: async () => [{ id: "c1" }],
-    });
+    const res = await GET()
 
-    const res = await GET();
-    const data = await res.json();
+    expect(backendCall().url).toMatch(/\/api\/contacts$/)
+    expect(await res.json()).toEqual([{ id: "c1", name: "Ana", phone: "+12125550100", relationship: "PARENT" }])
+  })
 
-    expect(mockFetch).toHaveBeenCalledWith(
-      expect.stringMatching(/\/api\/contacts$/),
-      expect.objectContaining({
-        headers: { Authorization: "Bearer backend-jwt-token" },
-      })
-    );
-    expect(data).toEqual([{ id: "c1" }]);
-  });
+  it("passes the backend's error status with only its message", async () => {
+    backendReplies(400, { status: 400, message: "Invalid fields: phone", path: "/api/contacts" })
 
-  it("returns a generic proxy error with no detail for non-DEV users", async () => {
-    mockAuth.mockResolvedValue(mockSession({ role: "USER" }));
-    mockFetch.mockRejectedValueOnce(new Error("ECONNREFUSED"));
+    const res = await GET()
 
-    const res = await GET();
-    const body = await res.json();
-
-    expect(res.status).toBe(500);
-    expect(body).toEqual({ error: "Proxy error" });
-  });
-
-  it("includes error detail for DEV role sessions", async () => {
-    mockAuth.mockResolvedValue(mockSession({ role: "DEV" }));
-    mockFetch.mockRejectedValueOnce(new Error("ECONNREFUSED"));
-
-    const res = await GET();
-    const body = await res.json();
-
-    expect(body.detail.message).toBe("ECONNREFUSED");
-  });
-});
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ message: "Invalid fields: phone" })
+  })
+})
 
 describe("POST /api/contacts", () => {
-  it("returns 401 when unauthenticated", async () => {
-    mockAuth.mockResolvedValue(null);
-    const req = new Request("http://localhost/api/contacts", {
-      method: "POST",
-      body: JSON.stringify({ name: "Jane" }),
-    });
-    const res = await POST(req);
-    expect(res.status).toBe(401);
-  });
-
   it("never forwards a userId, even when the client sends one", async () => {
-    mockAuth.mockResolvedValue(mockSession());
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      status: 201,
-      json: async () => ({ id: "c1" }),
-    });
+    backendReplies(201, { id: "c1" })
 
-    const req = new Request("http://localhost/api/contacts", {
-      method: "POST",
-      body: JSON.stringify({ name: "Jane", userId: "victim-user" }),
-    });
-    await POST(req);
+    const res = await POST(routeRequest("POST", { body: { name: "Jane", userId: "victim-user" } }))
 
-    const [, init] = mockFetch.mock.calls[0];
-    expect(JSON.parse(init.body as string)).toEqual({ name: "Jane" });
-  });
-
-  it("returns a generic proxy error on fetch failure", async () => {
-    mockAuth.mockResolvedValue(mockSession());
-    mockFetch.mockRejectedValueOnce(new Error("timeout"));
-
-    const req = new Request("http://localhost/api/contacts", {
-      method: "POST",
-      body: JSON.stringify({ name: "Jane" }),
-    });
-    const res = await POST(req);
-
-    expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({ error: "Proxy error" });
-  });
-});
+    expect(sentBody()).toEqual({ name: "Jane" })
+    expect(res.status).toBe(201)
+  })
+})

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { useSession } from "next-auth/react";
 import { ToastProvider } from "@/context/ToastContext";
+import { jsonResponse } from "../utils/http";
 import { sessionFor } from "../utils/mockAuth";
 
 vi.mock("next-auth/react", () => ({ useSession: vi.fn() }));
@@ -32,7 +33,7 @@ afterEach(() => {
 describe("ProfilePage contacts load", () => {
   it("shows an error toast when the contacts request fails", async () => {
     mockFetch.mockResolvedValueOnce(
-      new Response(JSON.stringify({ error: "Unable to load contacts" }), { status: 500 })
+      jsonResponse({ error: "Unable to load contacts" }, 500)
     );
     renderPage();
 
@@ -40,7 +41,7 @@ describe("ProfilePage contacts load", () => {
   });
 
   it("shows no error toast when the contacts request succeeds", async () => {
-    mockFetch.mockResolvedValueOnce(new Response(JSON.stringify([]), { status: 200 }));
+    mockFetch.mockResolvedValueOnce(jsonResponse([], 200));
     renderPage();
 
     await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledWith("/api/contacts", undefined));
@@ -53,9 +54,9 @@ describe("ProfilePage contacts save", () => {
 
   async function submitContact(phone: string) {
     mockFetch
-      .mockResolvedValueOnce(new Response(JSON.stringify([]), { status: 200 }))
+      .mockResolvedValueOnce(jsonResponse([], 200))
       .mockResolvedValueOnce(
-        new Response(JSON.stringify({ status: 400, message: "Invalid fields: phone" }), { status: 400 })
+        jsonResponse({ status: 400, message: "Invalid fields: phone" }, 400)
       );
     renderPage();
 
