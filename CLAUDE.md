@@ -14,7 +14,7 @@ Next.js 15 App Router, TypeScript, Tailwind CSS v4, NextAuth.js v5
 
 ## Key components
 Navbar, Footer (language switcher), BackToTop, Spinner, Skeleton,
-Toast, ToastProvider, PageTransition, PanicShortcut, ReportModal
+Toast, ToastProvider, PageTransition, ReportModal
 
 ## Conventions
 - LanguageContext lives at context/LanguageContext.tsx, like the other
@@ -136,6 +136,10 @@ yp-[featureName]
   removed. The contract test found that GET/POST /api/contacts called the
   backend with "Bearer undefined" when the session had no backend token;
   they now return 401 like every other route
+- Panic shortcut removed (yp-removePanicShortcut): pressing "P" opened a
+  dialog that said contacts would be notified, but it only opened /panic and
+  never sent an alert. Alerts are sent only by the button on /panic. Don't
+  add a keyboard shortcut back
 - Full roadmap lives in the "Sanctuary — Status & Backlog" Claude Doc
 - In progress: yp-authCredentials (bridge NextAuth credentials login to
   backend JWT), then yp-authOAuth (Google sync), then yp-protectedRoutes

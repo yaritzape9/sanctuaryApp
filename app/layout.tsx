@@ -5,7 +5,6 @@ import BackToTop from "@/components/BackToTopButton";
 import Navbar from "@/components/Navbar";
 import PageTransition from "@/components/PageTransition";
 
-import PanicShortcut from "@/components/PanicShortcut"
 import Providers from "@/components/Providers"
 
 
@@ -36,7 +35,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="grain bg-sanctuary-black font-body text-neutral-300 antialiased">
         <Providers>
           <Navbar />
-          <PanicShortcut />
           <PageTransition>
             {children}
           </PageTransition>
