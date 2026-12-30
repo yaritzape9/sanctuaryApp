@@ -107,7 +107,6 @@ function MapSkeleton() {
 
 export default function MapPage() {
   const [map, setMap] = useState<google.maps.Map | null>(null)
-  const [mapCenter, setMapCenter] = useState(SF_CENTER)
   const [modalOpen, setModalOpen] = useState(false)
   const [pinCoords, setPinCoords] = useState<{ lat: number; lng: number } | null>(null)
   const [sightings, setSightings] = useState<Sighting[]>([])
@@ -149,20 +148,8 @@ export default function MapPage() {
     fetchSightings()
   }, [fetchSightings])
 
-  // Center map on user's live location on load; fall back to SF if denied
-  const onLoad = useCallback((m: google.maps.Map) => {
-    setMap(m)
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const center = { lat: pos.coords.latitude, lng: pos.coords.longitude }
-          setMapCenter(center)
-          m.panTo(center)
-        },
-        () => {} // permission denied — stay on SF
-      )
-    }
-  }, [])
+  // Never asks for location here: the browser prompt appears only after a button press
+  const onLoad = useCallback((m: google.maps.Map) => setMap(m), [])
 
   const onUnmount = useCallback(() => setMap(null), [])
 
@@ -178,19 +165,21 @@ export default function MapPage() {
     setPinCoords(null)
   }
 
-  // Called from inside ReportModal — drops a pin at the user's live location
-  function handleUseMyLocation() {
-    if (!navigator.geolocation) return
+  // Asks for the user's location and moves the map there. Only call it from a button press
+  function locateUser(onFound?: (coords: { lat: number; lng: number }) => void) {
+    const onFail = () => {
+      setLocatingUser(false)
+      addToast("Couldn't get your location. Check your browser's location permission.", "error")
+    }
+    if (!navigator.geolocation) return onFail()
+
     setLocatingUser(true)
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude }
-        setPinCoords(coords)
-        map?.panTo(coords)
-        setLocatingUser(false)
-      },
-      () => setLocatingUser(false)
-    )
+    navigator.geolocation.getCurrentPosition((pos) => {
+      const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude }
+      map?.panTo(coords)
+      onFound?.(coords)
+      setLocatingUser(false)
+    }, onFail)
   }
 
   async function handleConfirm(id: string) {
@@ -229,14 +218,11 @@ export default function MapPage() {
             + Report a sighting
           </button>
           <button
-            className="btn-outline"
-            onClick={() => {
-              if (!requireAuth()) return
-              setModalOpen(true)
-              handleUseMyLocation()
-            }}
+            className="btn-outline disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={() => locateUser()}
+            disabled={!map || locatingUser}
           >
-            📍 Use my location
+            {locatingUser ? "Locating…" : "📍 Show my area"}
           </button>
           {isLoaded && (
             <p className="w-full text-sm text-neutral-400 md:text-right">
@@ -305,7 +291,7 @@ export default function MapPage() {
             >
               <GoogleMap
                 mapContainerStyle={mapContainerStyle}
-                center={mapCenter}
+                center={SF_CENTER}
                 zoom={12}
                 onLoad={onLoad}
                 onUnmount={onUnmount}
@@ -438,7 +424,7 @@ export default function MapPage() {
         onClose={handleModalClose}
         pinCoords={pinCoords}
         onSubmit={fetchSightings}
-        onUseMyLocation={handleUseMyLocation}
+        onUseMyLocation={() => locateUser(setPinCoords)}
         locatingUser={locatingUser}
       />
     </main>
