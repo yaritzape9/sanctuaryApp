@@ -140,6 +140,11 @@ yp-[featureName]
   dialog that said contacts would be notified, but it only opened /panic and
   never sent an alert. Alerts are sent only by the button on /panic. Don't
   add a keyboard shortcut back
+- Location on demand (yp-locationOnDemand): the map never asks for location
+  when it opens, it starts on San Francisco. locateUser() in app/map/page.tsx
+  is the only place the map asks, and only from a button press: "Show my area"
+  (no login, just moves the map) and "Use my location" in ReportModal (also
+  drops the pin). A denied or failed request shows a toast
 - Full roadmap lives in the "Sanctuary — Status & Backlog" Claude Doc
 - In progress: yp-authCredentials (bridge NextAuth credentials login to
   backend JWT), then yp-authOAuth (Google sync), then yp-protectedRoutes
